@@ -25,8 +25,22 @@ export function TaskRegisterScreen({ navigation, route }: Props) {
     const createTask = useAppStore(s => s.createTask);
     const editTask = useAppStore(s => s.editTask);
 
-    const handleSave = async () => {
+    // 이미 계획 승인을 받은 할일을 고치면 승인이 풀리고 다시 검토받아야 한다
+    const losesApproval = task?.status === 'plan_approved' || task?.status === 'rejected';
+
+    const handleSave = () => {
         if (!title.trim()) { Alert.alert('할일 제목을 입력해주세요'); return; }
+        if (losesApproval) {
+            Alert.alert('계획을 다시 검토받아요', '승인받은 계획을 고치면 매니저가 다시 승인해야 완료 상신할 수 있어요. 수정할까요?', [
+                { text: '취소', style: 'cancel' },
+                { text: '수정', onPress: () => { save(); } },
+            ]);
+            return;
+        }
+        save();
+    };
+
+    const save = async () => {
         setLoading(true);
         try {
             if (task) await editTask(task.id, title.trim(), memo.trim() || undefined);
@@ -54,6 +68,15 @@ export function TaskRegisterScreen({ navigation, route }: Props) {
                 </View>
 
                 <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+                    {!task && (
+                        <TouchableOpacity
+                            style={styles.photoBtn}
+                            onPress={() => navigation.replace('TaskPhoto', { day })}
+                        >
+                            <Text style={styles.photoBtnText}>📷 사진으로 한 번에 등록</Text>
+                            <Text style={styles.photoBtnSub}>플래너·숙제 안내문을 찍으면 자동으로 채워줘요</Text>
+                        </TouchableOpacity>
+                    )}
                     <Text style={styles.label}>할일 제목 *</Text>
                     <TextInput
                         style={styles.input}
@@ -62,7 +85,7 @@ export function TaskRegisterScreen({ navigation, route }: Props) {
                         value={title}
                         onChangeText={setTitle}
                         maxLength={100}
-                        autoFocus
+                        autoFocus={!!task}
                     />
 
                     <Text style={[styles.label, { marginTop: 20 }]}>메모 (선택)</Text>
@@ -118,6 +141,27 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
     content: { padding: 20 },
+    photoBtn: {
+        borderRadius: radius.md,
+        borderWidth: 1.5,
+        borderColor: colors.ocean[500],
+        backgroundColor: colors.card,
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        alignItems: 'center',
+        marginBottom: 24,
+        gap: 4,
+    },
+    photoBtnText: {
+        fontFamily: fontFamilies.bodyBold,
+        fontSize: fontSizes.base,
+        color: colors.ocean[700],
+    },
+    photoBtnSub: {
+        fontFamily: fontFamilies.body,
+        fontSize: fontSizes.xs,
+        color: colors.ink[500],
+    },
     label: {
         fontFamily: fontFamilies.bodyBold,
         fontSize: fontSizes.sm,

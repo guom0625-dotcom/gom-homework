@@ -176,6 +176,13 @@ interface AppState {
     fetchTasks: (day: number) => Promise<void>;
     createTask: (day: number, title: string, memo?: string) => Promise<void>;
     editTask: (id: string, title: string, memo?: string) => Promise<void>;
+    // 사진 속 할일 목록을 서버(Claude Code)가 읽어 { title, memo } 목록으로 돌려준다 — 저장은 안 됨.
+    // revise 를 주면 지금 목록을 요청 문장대로 다시 정리한다 ("하나씩 나눠줘" 등)
+    parseTaskPhoto: (
+        image: string,
+        revise?: { current: { title: string; memo: string }[]; feedback: string },
+    ) => Promise<{ title: string; memo: string }[]>;
+    createTasks: (day: number, tasks: { title: string; memo?: string }[]) => Promise<void>;
     submitTask: (id: string) => Promise<void>;
     requestDeleteTask: (id: string) => Promise<void>;
     cancelDeleteTask: (id: string) => Promise<void>;
@@ -271,7 +278,23 @@ export const useAppStore = create<AppState>((set, get) => {
         set(withTasks([...get().tasks, task], day));
     },
 
-    // 반려된 계획을 고치면 서버가 바로 다시 상신 상태로 돌려준다
+    parseTaskPhoto: async (image, revise) => {
+        const res = await api<{ tasks: { title: string; memo: string }[] }>('/tasks/parse-photo', {
+            method: 'POST',
+            body: JSON.stringify({ image, ...revise }),
+        });
+        return res.tasks;
+    },
+
+    createTasks: async (day, tasks) => {
+        const created = await api<Task[]>('/tasks/bulk', {
+            method: 'POST',
+            body: JSON.stringify({ day, tasks }),
+        });
+        set(withTasks([...get().tasks, ...created], day));
+    },
+
+    // 할일을 고치면 (승인된 계획이었어도) 서버가 다시 계획 검토 상태로 돌려준다
     editTask: async (id, title, memo) => {
         const task = await api<Task>(`/tasks/${id}`, {
             method: 'PATCH',

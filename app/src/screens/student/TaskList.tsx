@@ -66,6 +66,18 @@ export function TaskListScreen({ navigation, route }: Props) {
         setRefreshing(false);
     };
 
+    const editButton = (item: Task) => (
+        <TouchableOpacity
+            style={styles.editBtn}
+            onPress={() => navigation.navigate('TaskRegister', {
+                day,
+                task: { id: item.id, title: item.title, memo: item.memo, status: item.status },
+            })}
+        >
+            <Text style={styles.editBtnText}>✏️ 수정</Text>
+        </TouchableOpacity>
+    );
+
     const handleSubmitPlan = async (id: string) => {
         setLoadingId(id);
         try {
@@ -161,15 +173,7 @@ export function TaskListScreen({ navigation, route }: Props) {
                                         ? <ActivityIndicator size="small" color={colors.ocean[500]} />
                                         : (
                                           <>
-                                            <TouchableOpacity
-                                                style={styles.editBtn}
-                                                onPress={() => navigation.navigate('TaskRegister', {
-                                                    day,
-                                                    task: { id: item.id, title: item.title, memo: item.memo },
-                                                })}
-                                            >
-                                                <Text style={styles.editBtnText}>✏️ 수정</Text>
-                                            </TouchableOpacity>
+                                            {editButton(item)}
                                             <TouchableOpacity
                                                 style={[styles.submitBtn, styles.planBtn]}
                                                 onPress={() => handleSubmitPlan(item.id)}
@@ -186,6 +190,8 @@ export function TaskListScreen({ navigation, route }: Props) {
                                     {loadingId === item.id
                                         ? <ActivityIndicator size="small" color={colors.ocean[500]} />
                                         : (
+                                          <>
+                                            {editButton(item)}
                                             <TouchableOpacity
                                                 style={styles.submitBtn}
                                                 onPress={() => handleSubmit(item.id)}
@@ -194,9 +200,13 @@ export function TaskListScreen({ navigation, route }: Props) {
                                                     {item.status === 'rejected' ? '✅ 완료 재상신' : '✅ 완료 상신'}
                                                 </Text>
                                             </TouchableOpacity>
+                                          </>
                                         )
                                     }
                                 </View>
+                            )}
+                            {isOpen && item.status === 'plan_submitted' && (
+                                <View style={styles.actionBtns}>{editButton(item)}</View>
                             )}
                             {isOpen && item.status === 'delete_requested' && (
                                 <TouchableOpacity onPress={() => handleCancelDelete(item.id)}>

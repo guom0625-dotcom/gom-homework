@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore } from '../store/authStore';
-import { useAppStore } from '../store/appStore';
+import { useAppStore, type Task } from '../store/appStore';
 import { useServerUrl } from '../hooks/useServerUrl';
 import { usePushRegistration } from '../hooks/usePushRegistration';
 import { WelcomeScreen } from '../screens/auth/WelcomeScreen';
@@ -11,6 +11,7 @@ import { PairingScreen } from '../screens/auth/PairingScreen';
 import { MainScreen } from '../screens/student/MainScreen';
 import { TaskListScreen } from '../screens/student/TaskList';
 import { TaskRegisterScreen } from '../screens/student/TaskRegister';
+import { TaskPhotoScreen } from '../screens/student/TaskPhoto';
 import { DashboardScreen } from '../screens/manager/Dashboard';
 import { ApprovalScreen } from '../screens/manager/Approval';
 import { ManagerMenuScreen } from '../screens/manager/ManagerMenu';
@@ -36,8 +37,9 @@ export type AuthStackParams = {
 export type StudentStackParams = {
     Main: undefined;
     TaskList: { day: number };
-    // task 가 있으면 반려된 계획을 고쳐서 다시 상신하는 수정 모드
-    TaskRegister: { day: number; task?: { id: string; title: string; memo: string | null } };
+    // task 가 있으면 할일을 고쳐서 다시 상신하는 수정 모드
+    TaskRegister: { day: number; task?: { id: string; title: string; memo: string | null; status: Task['status'] } };
+    TaskPhoto: { day: number };
     Spend: undefined;
     PetVisit: undefined;
     Books: undefined;
@@ -69,6 +71,7 @@ function StudentNavigator() {
             <StudentStack.Screen name="Main" component={MainScreen} />
             <StudentStack.Screen name="TaskList" component={TaskListScreen} />
             <StudentStack.Screen name="TaskRegister" component={TaskRegisterScreen} />
+            <StudentStack.Screen name="TaskPhoto" component={TaskPhotoScreen} />
             <StudentStack.Screen name="Spend" component={SpendScreen} />
             <StudentStack.Screen name="PetVisit" component={PetVisitScreen} />
             <StudentStack.Screen name="Books" component={BooksScreen} />
